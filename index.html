@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1a0f" />
+  <title>CropLens — Disease Detector</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">CropLens</span>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <span class="status-dot"></span>
+      <span id="statusText">Loading model…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Identify what's<br/><em>ailing your crops.</em></h1>
+      <p class="subtitle">Runs entirely in your browser. Works offline. No data leaves your device.</p>
+    </section>
+
+    <!-- Preview Area -->
+    <section class="preview-section">
+      <div class="preview-container" id="previewContainer">
+        <div class="preview-placeholder" id="previewPlaceholder">
+          <div class="placeholder-icon">⬡</div>
+          <p>No image loaded yet</p>
+        </div>
+        <img id="previewImg" class="preview-img hidden" alt="Preview" />
+        <video id="videoFeed" class="preview-img hidden" autoplay playsinline muted></video>
+        <canvas id="captureCanvas" class="hidden"></canvas>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+      <button class="btn btn-primary" id="cameraBtn">
+        <span class="btn-icon">◉</span> Open Camera
+      </button>
+      <label class="btn btn-secondary" for="fileInput">
+        <span class="btn-icon">⊕</span> Upload Image
+      </label>
+      <input type="file" id="fileInput" accept="image/*" class="hidden" />
+      <button class="btn btn-accent hidden" id="captureBtn">
+        <span class="btn-icon">●</span> Capture
+      </button>
+    </section>
+
+    <!-- Results Area -->
+    <section class="results-section" id="resultsSection">
+      <div class="results-header">
+        <span class="results-label">ANALYSIS</span>
+      </div>
+      <div class="results-body" id="resultsBody">
+        <p class="results-placeholder">Results will appear here after you load an image.</p>
+      </div>
+    </section>
+
+    <!-- Offline Banner -->
+    <div class="offline-banner hidden" id="offlineBanner">
+      ⚡ You're offline — running on cached model
+    </div>
+  </main>
+
+  <footer>
+    <p>Prototype · Phase 1 · No inference yet</p>
+  </footer>
+
+  <script src="utils/camera.js"></script>
+  <script src="utils/upload.js"></script>
+  <script src="utils/inference.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

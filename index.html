@@ -4,17 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1a0f" />
-  <title>CropLens — Disease Detector</title>
+  <title>CropGuard — Disease Detector</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- TensorFlow.js + MobileNet — loaded before app scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 </head>
 <body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+      <div class="loading-hex">⬡</div>
+      <div class="loading-title">CropGuard</div>
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill" id="loadingBarFill"></div>
+      </div>
+      <div class="loading-status" id="loadingStatus">Initialising TensorFlow.js…</div>
+      <div class="loading-sub">First load downloads ~4 MB · cached for offline use</div>
+    </div>
+  </div>
 
   <header>
     <div class="logo">
       <span class="logo-icon">⬡</span>
-      <span class="logo-text">CropLens</span>
+      <span class="logo-text">CropGuard</span>
     </div>
     <div class="status-badge" id="statusBadge">
       <span class="status-dot"></span>
@@ -69,15 +85,77 @@
     <div class="offline-banner hidden" id="offlineBanner">
       ⚡ You're offline — running on cached model
     </div>
+
+    <!-- Metrics Panel -->
+    <section class="metrics-section">
+      <div class="metrics-header">
+        <span class="metrics-label">FEASIBILITY METRICS</span>
+        <span class="metrics-hint">updates automatically</span>
+      </div>
+      <div class="metrics-grid">
+
+        <div class="metric-card" id="metricModelSize">
+          <div class="metric-value">—</div>
+          <div class="metric-name">Model Size</div>
+          <div class="metric-verdict hidden"></div>
+        </div>
+
+        <div class="metric-card" id="metricLoadTime">
+          <div class="metric-value">—</div>
+          <div class="metric-name">Load Time</div>
+          <div class="metric-verdict hidden"></div>
+        </div>
+
+        <div class="metric-card" id="metricInferenceSpeed">
+          <div class="metric-value">—</div>
+          <div class="metric-name">Inference Speed</div>
+          <div class="metric-verdict hidden"></div>
+        </div>
+
+        <div class="metric-card" id="metricCacheSize">
+          <div class="metric-value">—</div>
+          <div class="metric-name">Cache Size</div>
+          <div class="metric-verdict hidden"></div>
+        </div>
+
+      </div>
+
+      <!-- Feasibility Questions -->
+      <div class="feasibility-table">
+        <div class="feasibility-header">PROTOTYPE QUESTIONS</div>
+        <div class="feasibility-row" id="fqOfflineML">
+          <span class="fq-question">Can browser ML run offline?</span>
+          <span class="fq-answer pending">PENDING</span>
+        </div>
+        <div class="feasibility-row" id="fqModelCache">
+          <span class="fq-question">Can models be cached locally?</span>
+          <span class="fq-answer pending">PENDING</span>
+        </div>
+        <div class="feasibility-row" id="fqPerformance">
+          <span class="fq-question">Is performance acceptable?</span>
+          <span class="fq-answer pending">PENDING</span>
+        </div>
+        <div class="feasibility-row" id="fqCamera">
+          <span class="fq-question">Can camera work offline?</span>
+          <span class="fq-answer pending">PENDING</span>
+        </div>
+        <div class="feasibility-row" id="fqModelSize">
+          <span class="fq-question">Is model size manageable?</span>
+          <span class="fq-answer pending">PENDING</span>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer>
-    <p>Prototype · Phase 1 · No inference yet</p>
+    <p>CropGuard · Feasibility Prototype · Pipeline validated ✓</p>
   </footer>
 
   <script src="utils/camera.js"></script>
   <script src="utils/upload.js"></script>
   <script src="utils/inference.js"></script>
+  <script src="utils/metrics.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

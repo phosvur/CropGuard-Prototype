@@ -306,10 +306,216 @@ footer {
   border-top: 1px solid var(--border);
 }
 
+/* ── Metrics Panel ──────────────────────────────────── */
+.metrics-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-2);
+  overflow: hidden;
+}
+
+.metrics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-3);
+}
+
+.metrics-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+}
+
+.metrics-hint {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--border);
+  letter-spacing: 0.05em;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.metric-card {
+  background: var(--bg-2);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.metric-card.has-value .metric-value { color: var(--accent); }
+.metric-card.warn .metric-value      { color: var(--yellow); }
+.metric-card.bad  .metric-value      { color: var(--red); }
+
+.metric-name {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.metric-verdict {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  margin-top: 0.2rem;
+  color: var(--text-muted);
+}
+
+/* ── Feasibility Table ───────────────────────────────── */
+.feasibility-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.feasibility-header {
+  padding: 0.5rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--border);
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-3);
+}
+
+.feasibility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  gap: 1rem;
+}
+
+.feasibility-row:last-child { border-bottom: none; }
+
+.fq-question {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.fq-answer {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.fq-answer.pending { color: var(--border); }
+.fq-answer.yes     { color: var(--accent); }
+.fq-answer.no      { color: var(--red); }
+.fq-answer.warn    { color: var(--yellow); }
+
 /* ── Mobile ─────────────────────────────────────────── */
 @media (max-width: 480px) {
   header { padding: 1rem; }
   main { padding: 1.5rem 1rem; }
   .controls { flex-direction: column; }
   .btn { width: 100%; justify-content: center; }
+}
+
+/* ── Loading Overlay ────────────────────────────────── */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 280px;
+  width: 100%;
+  padding: 2rem;
+}
+
+.loading-hex {
+  font-size: 3rem;
+  color: var(--accent);
+  animation: hexPulse 1.8s ease-in-out infinite;
+  line-height: 1;
+}
+
+@keyframes hexPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.9); }
+}
+
+.loading-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.loading-bar-track {
+  width: 100%;
+  height: 3px;
+  background: var(--bg-3);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.25rem;
+}
+
+.loading-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.loading-status {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.loading-sub {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--border);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* Disable controls while loading */
+body.is-loading .controls .btn {
+  opacity: 0.35;
+  pointer-events: none;
 }

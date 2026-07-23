@@ -10,6 +10,12 @@ const Camera = (() => {
    * @returns {Promise<void>}
    */
   async function start(videoEl) {
+    // mediaDevices is only available in secure contexts (localhost or HTTPS)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error(
+        'Camera unavailable. Open the app via http://localhost:3000 (not an IP address), or deploy to HTTPS.'
+      );
+    }
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' }, // prefer rear camera on mobile

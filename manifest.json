@@ -1,6 +1,6 @@
 {
-  "name": "CropLens — Disease Detector",
-  "short_name": "CropLens",
+  "name": "CropGuard — Disease Detector",
+  "short_name": "CropGuard",
   "description": "Offline-capable crop disease detection running entirely in your browser.",
   "start_url": "./index.html",
   "display": "standalone",

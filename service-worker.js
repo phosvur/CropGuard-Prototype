@@ -15,6 +15,11 @@ const PRECACHE_ASSETS = [
   './utils/inference.js',
   './utils/metrics.js',
   './manifest.json',
+  './models/model.json',
+  './models/group1-shard1of3.bin',
+  './models/group1-shard2of3.bin',
+  './models/group1-shard3of3.bin',
+  './models/labels.json',
 ];
 
 // ── CDN scripts (pinned versions) ─────────────────────────────────────────────

@@ -1,108 +1,92 @@
 // utils/inference.js
-// Real MobileNet inference using TensorFlow.js
-// Phase 5 — replaces the stub from Phase 1
+// CropGuard — Rice disease classifier (MobileNetV2, 4 classes)
+// Graph model format exported via tensorflowjs_converter
 
 const Inference = (() => {
-  let model = null;
-  let ready = false;
-  let modelSizeBytes = 0;
+  let model      = null;
+  let labels     = null;
+  let treatments = null;
+  let ready      = false;
+  let modelBytes = 0;
 
-  // MobileNet model manifest URL — we fetch this to calculate model size
-  // jsdelivr mirrors the TF.js model storage format
-  const MODEL_BASE = 'https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_0.25_224/';
-  const MANIFEST_URL = MODEL_BASE + 'model.json';
+  const MODEL_URL      = './models/model.json';
+  const LABELS_URL     = './models/labels.json';
+  const TREATMENTS_URL = './models/treatments.json';
 
-  /**
-   * Fetch the model manifest and sum up the weights file sizes.
-   * MobileNet's model.json lists all weight shard filenames + byte counts.
-   * @returns {Promise<number>} total bytes
-   */
-  async function fetchModelSize() {
-    try {
-      const res = await fetch(MANIFEST_URL);
-      const manifest = await res.json();
-      // manifest.weightsManifest is an array of groups,
-      // each with a .weights array containing {shape, dtype} entries
-      // and a .paths array of filenames.
-      // The actual byte size = sum of all weight tensor byte counts.
-      let total = 0;
-      for (const group of manifest.weightsManifest) {
-        for (const weight of group.weights) {
-          const elems = weight.shape.reduce((a, b) => a * b, 1);
-          const bytesPerElem = weight.dtype === 'float32' ? 4
-                             : weight.dtype === 'int32'   ? 4
-                             : weight.dtype === 'bool'    ? 1
-                             : 4;
-          total += elems * bytesPerElem;
-        }
-      }
-      return total;
-    } catch {
-      return 0; // non-fatal — metrics will show 0
-    }
-  }
-
-  /**
-   * Load the MobileNet model via TF.js.
-   * Uses a lightweight variant (version 1, alpha 0.25) — ~1MB weights.
-   * @returns {Promise<void>}
-   */
   async function loadModel() {
-    if (!window.mobilenet) {
-      throw new Error('MobileNet library not loaded. Check your internet connection for first load.');
-    }
+    if (!window.tf) throw new Error('TensorFlow.js not loaded.');
 
-    // version 1, alpha 0.25 = smallest/fastest MobileNet variant
-    // version 2, alpha 1.0 = most accurate but ~14MB
-    // Good tradeoff for a prototype: start small, upgrade if accuracy insufficient
-    model = await mobilenet.load({ version: 1, alpha: 0.25 });
+    // Load labels and treatments in parallel — both are small files
+    const [labelsRes, treatmentsRes] = await Promise.all([
+      fetch(LABELS_URL),
+      fetch(TREATMENTS_URL),
+    ]);
+    labels     = await labelsRes.json();
+    treatments = await treatmentsRes.json();
+    console.log('[Inference] Labels loaded:', labels);
+    console.log('[Inference] Treatments loaded for:', Object.keys(treatments));
+
+    // Load graph model from local models/ folder
+    model = await tf.loadGraphModel(MODEL_URL);
+    console.log('[Inference] Model loaded');
+
+    // Warmup — prevents slow first inference
+    const warmup = tf.zeros([1, 224, 224, 3]);
+    const warmupOut = await model.executeAsync({ inputs: warmup });
+    warmup.dispose();
+    if (Array.isArray(warmupOut)) warmupOut.forEach(t => t.dispose());
+    else warmupOut.dispose();
+    console.log('[Inference] Warmup complete');
+
+    // Estimate model size from weights manifest
+    const manifestRes = await fetch(MODEL_URL);
+    const manifest    = await manifestRes.json();
+    modelBytes = (manifest.weightsManifest || [])
+      .flatMap(g => g.weights || [])
+      .reduce((sum, w) => {
+        const elems = (w.shape || [1]).reduce((a, b) => a * b, 1);
+        const bytes = w.dtype === 'float32' ? 4
+                    : w.dtype === 'int32'   ? 4 : 1;
+        return sum + elems * bytes;
+      }, 0);
+
     ready = true;
-
-    // Fetch model size for metrics (best-effort)
-    modelSizeBytes = await fetchModelSize();
-    console.log(`[Inference] MobileNet loaded. Estimated weight size: ${(modelSizeBytes / 1024 / 1024).toFixed(2)} MB`);
   }
 
-  /**
-   * Run inference on an image element.
-   * Returns top 3 predictions normalized to our {label, confidence} format.
-   * @param {HTMLImageElement} imgEl
-   * @returns {Promise<Array<{label: string, confidence: number}>>}
-   */
   async function predict(imgEl) {
     if (!ready || !model) throw new Error('Model not loaded yet.');
 
-    // classify() handles all preprocessing internally:
-    // resizes to 224x224, normalizes pixels to [-1, 1], runs forward pass
-    const raw = await model.classify(imgEl, 3); // top 3 results
+    // Preprocess: resize to 224x224, normalise to [0,1], add batch dim
+    const tensor = tf.tidy(() =>
+      tf.browser.fromPixels(imgEl)
+        .resizeBilinear([224, 224])
+        .toFloat()
+        .div(255.0)
+        .expandDims(0)
+    );
 
-    // MobileNet returns [{className, probability}]
-    // Map to our internal format
-    return raw.map(r => ({
-      label: formatLabel(r.className),
-      confidence: r.probability,
-    }));
+    // Run inference with named input matching the SavedModel signature
+    const output = await model.executeAsync({ inputs: tensor });
+    tensor.dispose();
+
+    const outputTensor = Array.isArray(output) ? output[0] : output;
+    const predictions  = await outputTensor.data();
+    if (Array.isArray(output)) output.forEach(t => t.dispose());
+    else output.dispose();
+
+    // Map index → label + treatment, sort by confidence, return top 3
+    return Object.entries(labels)
+      .map(([idx, name]) => ({
+        label:      name,
+        confidence: Math.min(1, Math.max(0, predictions[parseInt(idx)])),
+        treatment:  treatments[name] || null,
+      }))
+      .sort((a, b) => b.confidence - a.confidence)
+      .slice(0, 3);
   }
 
-  /**
-   * MobileNet class names are sometimes comma-separated variants
-   * e.g. "tabby, tabby cat" — trim to the first, capitalise.
-   * @param {string} raw
-   * @returns {string}
-   */
-  function formatLabel(raw) {
-    const first = raw.split(',')[0].trim();
-    return first.charAt(0).toUpperCase() + first.slice(1);
-  }
-
-  function isReady() { return ready; }
-
-  /**
-   * Returns estimated model weight size in bytes.
-   * Available after loadModel() resolves.
-   * @returns {number}
-   */
-  function getModelSizeBytes() { return modelSizeBytes; }
+  function isReady()           { return ready; }
+  function getModelSizeBytes() { return modelBytes; }
 
   return { loadModel, predict, isReady, getModelSizeBytes };
 })();

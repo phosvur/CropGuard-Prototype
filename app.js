@@ -76,8 +76,10 @@ function showVideo() {
 // ── Results rendering ─────────────────────────────────────────────────────────
 function renderResults(predictions) {
   resultsBody.innerHTML = '';
-  predictions.forEach(({ label, confidence }) => {
-    const pct  = Math.round(confidence * 100);
+
+  predictions.forEach(({ label, confidence }, index) => {
+    const pct = Math.round(confidence * 100);
+
     const item = document.createElement('div');
     item.className = 'result-item';
     item.innerHTML = `
@@ -89,8 +91,128 @@ function renderResults(predictions) {
         <div class="result-bar" style="width: ${pct}%"></div>
       </div>
     `;
+
     resultsBody.appendChild(item);
   });
+
+  // Render treatment panel for top prediction only
+  const top = predictions[0];
+
+  if (top && top.treatment) {
+    renderTreatment(
+      top.label,
+      top.treatment,
+      Math.round(top.confidence * 100)
+    );
+  }
+}
+
+// ── Treatment panel rendering ─────────────────────────────────────────────────
+function renderTreatment(label, data, confidence) {
+  // Remove any existing treatment panel
+  const existing = document.getElementById('treatmentPanel');
+  if (existing) existing.remove();
+
+  const isHealthy = data.severity === 'none';
+
+  const severityColor =
+    data.severity === 'high'
+      ? 'var(--red)'
+      : data.severity === 'medium'
+      ? 'var(--yellow)'
+      : 'var(--accent)';
+
+  const panel = document.createElement('section');
+  panel.id = 'treatmentPanel';
+  panel.className = 'treatment-panel';
+
+  // Build symptoms list — skip for healthy
+  const symptomsHTML = isHealthy
+    ? ''
+    : `
+      <div class="treatment-block">
+        <div class="treatment-block-title">SYMPTOMS</div>
+        <ul class="treatment-list">
+          ${data.symptoms.map(s => `<li>${s}</li>`).join('')}
+        </ul>
+      </div>`;
+
+  // Build treatment steps — skip for healthy
+  const treatmentHTML =
+    isHealthy || !data.treatment.length
+      ? ''
+      : `
+      <div class="treatment-block">
+        <div class="treatment-block-title">TREATMENT</div>
+        <ol class="treatment-list treatment-list--ordered">
+          ${data.treatment.map(t => `<li>${t}</li>`).join('')}
+        </ol>
+      </div>`;
+
+  // Prevention always shown
+  const preventionHTML = `
+    <div class="treatment-block">
+      <div class="treatment-block-title">
+        ${isHealthy ? 'MAINTENANCE' : 'PREVENTION'}
+      </div>
+      <ul class="treatment-list">
+        ${data.prevention.map(p => `<li>${p}</li>`).join('')}
+      </ul>
+    </div>`;
+
+  panel.innerHTML = `
+    <div class="treatment-header">
+      <div class="treatment-header-left">
+        <span
+          class="treatment-type-badge"
+          style="
+            color:${severityColor};
+            border-color:${severityColor}33;
+            background:${severityColor}11
+          "
+        >
+          ${data.type}${
+            data.severity !== 'none'
+              ? ' · ' + data.severity + ' severity'
+              : ''
+          }
+        </span>
+
+        <div class="treatment-disease-name">${label}</div>
+
+        ${
+          data.scientific_name
+            ? `<div class="treatment-scientific">${data.scientific_name}</div>`
+            : ''
+        }
+      </div>
+
+      <div class="treatment-confidence-badge">
+        ${confidence}% match
+      </div>
+    </div>
+
+    <div class="treatment-blocks">
+      ${symptomsHTML}
+      ${treatmentHTML}
+      ${preventionHTML}
+    </div>
+
+    ${
+      data.note
+        ? `<div class="treatment-note">⚑ ${data.note}</div>`
+        : ''
+    }
+
+    <div class="treatment-disclaimer">
+      This is a preliminary assessment only.
+      Consult an agricultural specialist before applying treatments.
+    </div>
+  `;
+
+  // Insert after results section
+  const resultsSection = document.getElementById('resultsSection');
+  resultsSection.insertAdjacentElement('afterend', panel);
 }
 
 // ── Persistent feasibility answers ───────────────────────────────────────────

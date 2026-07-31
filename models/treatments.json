@@ -1,0 +1,88 @@
+{
+  "Bacterial Leaf Blight": {
+    "type": "Bacterial Disease",
+    "severity": "high",
+    "scientific_name": "Xanthomonas oryzae pv. oryzae",
+    "symptoms": [
+      "Water-soaked streaks along leaf margins",
+      "Yellowing and drying of leaf tissue",
+      "Wilting of young plants in severe cases"
+    ],
+    "treatment": [
+      "Remove severely infected plants to reduce disease spread",
+      "Avoid excessive nitrogen fertilizer application",
+      "Maintain proper field drainage",
+      "Use resistant rice varieties for future planting"
+    ],
+    "prevention": [
+      "Use certified disease-free seeds",
+      "Practice balanced fertilizer management",
+      "Disinfect farming tools between fields",
+      "Maintain good field sanitation"
+    ],
+    "note": "Copper-based bactericides may help reduce bacterial spread when used according to local agricultural recommendations."
+  },
+
+  "Brown Spot": {
+    "type": "Fungal Disease",
+    "severity": "medium",
+    "scientific_name": "Bipolaris oryzae",
+    "symptoms": [
+      "Circular brown spots on leaves",
+      "Dark lesions surrounded by yellow areas",
+      "Reduced plant growth in severe infections"
+    ],
+    "treatment": [
+      "Correct nutrient deficiencies, especially potassium deficiency",
+      "Improve soil fertility management",
+      "Remove infected plant debris",
+      "Apply approved fungicides if recommended locally"
+    ],
+    "prevention": [
+      "Use healthy certified seeds",
+      "Maintain balanced fertilization",
+      "Provide proper plant spacing",
+      "Monitor fields regularly"
+    ],
+    "note": "Disease severity increases when plants experience nutrient stress."
+  },
+
+  "Healthy Rice Leaf": {
+    "type": "Healthy",
+    "severity": "none",
+    "scientific_name": "",
+    "symptoms": [],
+    "treatment": [],
+    "prevention": [
+      "Continue regular crop monitoring",
+      "Maintain proper irrigation",
+      "Use balanced fertilizer practices",
+      "Inspect plants regularly for early symptoms"
+    ],
+    "note": "No disease symptoms detected. Continue good agricultural practices."
+  },
+
+  "Leaf Blast": {
+    "type": "Fungal Disease",
+    "severity": "high",
+    "scientific_name": "Magnaporthe oryzae",
+    "symptoms": [
+      "Diamond-shaped lesions on leaves",
+      "Gray centers with brown borders",
+      "Rapid spread under humid conditions"
+    ],
+    "treatment": [
+      "Avoid excessive nitrogen fertilizer",
+      "Maintain proper water management",
+      "Remove heavily infected plant material",
+      "Apply registered fungicides when recommended"
+    ],
+    "prevention": [
+      "Plant resistant rice varieties",
+      "Avoid overly dense planting",
+      "Maintain field sanitation after harvest",
+      "Monitor crops during humid weather"
+    ],
+    "note": "Blast development is strongly influenced by humidity and crop management practices."
+  }
+}

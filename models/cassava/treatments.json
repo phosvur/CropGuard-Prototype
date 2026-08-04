@@ -1,0 +1,65 @@
+{
+  "Cassava CB (Cassava Blight)": {
+    "type": "Bacterial Disease",
+    "severity": "high",
+    "scientific_name": "Xanthomonas phaseoli pv. manihotis",
+    "symptoms": [
+      "Angular, water-soaked spots on leaves that enlarge and turn brown",
+      "Wilting and blighting of leaves, often starting at the margins",
+      "Gum-like exudate on stems and petioles",
+      "Dieback of shoot tips in severe cases"
+    ],
+    "treatment": [
+      "Remove and destroy infected plants and plant debris",
+      "Avoid working in fields or handling plants while foliage is wet, since this spreads the bacteria",
+      "Disinfect cutting tools between plants",
+      "Avoid taking stem cuttings for future planting from infected fields"
+    ],
+    "prevention": [
+      "Plant only certified, disease-free stem cuttings",
+      "Use resistant or tolerant cassava varieties where available",
+      "Avoid dense planting and improve field drainage to reduce leaf wetness",
+      "Practice crop rotation and field sanitation between planting cycles"
+    ],
+    "note": "Bacterial blight spreads rapidly through infected planting material — starting with clean cuttings is the single most effective control measure."
+  },
+
+  "Cassava CM (Cassava Mosaic)": {
+    "type": "Viral Disease",
+    "severity": "high",
+    "scientific_name": "Cassava mosaic geminiviruses (CMGs)",
+    "symptoms": [
+      "Mosaic pattern of yellow and green patches on leaves",
+      "Leaf distortion, curling, and reduced leaf size",
+      "Misshapen or narrow leaflets",
+      "Stunted overall plant growth and reduced root yield"
+    ],
+    "treatment": [
+      "There is no cure once a plant is infected — remove and destroy infected plants to reduce the source of further spread",
+      "Control whitefly populations (the main vector), for example with appropriate cultural or approved chemical measures",
+      "Do not take stem cuttings from infected plants for replanting"
+    ],
+    "prevention": [
+      "Use certified virus-free planting material",
+      "Plant resistant or tolerant cassava varieties where available",
+      "Rogue out (remove) infected plants as early as possible to limit spread",
+      "Monitor and manage whitefly populations in and around the field"
+    ],
+    "note": "Cassava mosaic disease is spread both through infected cuttings and by whitefly vectors, so clean planting material and vector control both matter."
+  },
+
+  "Cassava Healthy leaf": {
+    "type": "Healthy",
+    "severity": "none",
+    "scientific_name": "",
+    "symptoms": [],
+    "treatment": [],
+    "prevention": [
+      "Continue regular crop monitoring for early signs of disease",
+      "Use certified disease-free planting material for future cycles",
+      "Maintain balanced fertilization and adequate field spacing",
+      "Monitor for whitefly activity, which spreads cassava mosaic disease"
+    ],
+    "note": "No disease symptoms detected. Continue good agricultural practices."
+  }
+}

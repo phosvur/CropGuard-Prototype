@@ -8,16 +8,27 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <!-- TensorFlow.js + MobileNet — loaded before app scripts -->
-  <!-- <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script> -->
-<!-- <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script> -->
+  <!-- TensorFlow.js — loaded before app scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
 </head>
 <body>
 
-  <!-- Loading Overlay -->
-  <div id="loadingOverlay" class="loading-overlay">
+  <!-- Crop Picker (shown first — nothing loads until a crop is chosen) -->
+  <div id="cropPicker" class="loading-overlay">
+    <div class="loading-content">
+      <div class="loading-hex">⬡</div>
+      <div class="loading-title">CropGuard</div>
+      <p class="loading-sub">Which crop are you checking today?</p>
+      <div class="controls" style="margin-top:1.5rem;">
+        <button class="btn btn-primary" data-crop="rice">🌾 Rice</button>
+        <button class="btn btn-secondary" data-crop="cassava">🌿 Cassava</button>
+      </div>
+      <div class="loading-sub" style="margin-top:1rem;">Each crop's model downloads once, then works offline.</div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay (shown while the selected crop's model loads) -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
     <div class="loading-content">
       <div class="loading-hex">⬡</div>
       <div class="loading-title">CropGuard</div>
@@ -25,7 +36,7 @@
         <div class="loading-bar-fill" id="loadingBarFill"></div>
       </div>
       <div class="loading-status" id="loadingStatus">Initialising TensorFlow.js…</div>
-      <div class="loading-sub">First load downloads ~4 MB · cached for offline use</div>
+      <div class="loading-sub">First load per crop downloads ~10 MB · cached for offline use</div>
     </div>
   </div>
 
@@ -34,9 +45,10 @@
       <span class="logo-icon">⬡</span>
       <span class="logo-text">CropGuard</span>
     </div>
+    <button id="changeCropBtn" class="btn btn-secondary hidden" style="padding:.35rem .75rem;font-size:.75rem;">Switch crop</button>
     <div class="status-badge" id="statusBadge">
       <span class="status-dot"></span>
-      <span id="statusText">Loading model…</span>
+      <span id="statusText">Choose a crop to begin</span>
     </div>
   </header>
 

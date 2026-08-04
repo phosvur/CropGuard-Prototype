@@ -1,11 +1,16 @@
-// app.js — Demo-ready build
-// Improvements over Phase 6:
-//   1. Loading overlay with progress steps
-//   2. Persistent feasibility answers (localStorage)
-//   3. Camera → inference in one step (no manual trigger)
-//   4. Controls disabled until model ready
+// app.js — Multi-crop build
+// Changes from the rice-only prototype:
+//   1. Crop picker shown first; nothing loads until a crop is chosen
+//   2. Inference.loadModel(crop) instead of a hardcoded single model
+//   3. "Switch crop" control to reload a different crop's model later
+//   (Loading overlay, persistent feasibility answers, camera->inference
+//   flow, and results/treatment rendering are unchanged from before.)
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────
+const cropPicker         = document.getElementById('cropPicker');
+const cropButtons        = document.querySelectorAll('[data-crop]');
+const changeCropBtn      = document.getElementById('changeCropBtn');
+
 const cameraBtn          = document.getElementById('cameraBtn');
 const captureBtn         = document.getElementById('captureBtn');
 const fileInput          = document.getElementById('fileInput');
@@ -25,7 +30,6 @@ const loadingBarFill     = document.getElementById('loadingBarFill');
 let cameraActive = false;
 
 // ── Loading overlay ───────────────────────────────────────────────────────────
-// Steps with approximate % of total load time each represents
 const LOAD_STEPS = [
   { pct: 10, msg: 'Initialising TensorFlow.js…' },
   { pct: 40, msg: 'Downloading model weights…'  },
@@ -37,6 +41,13 @@ function setLoadStep(index) {
   const step = LOAD_STEPS[Math.min(index, LOAD_STEPS.length - 1)];
   loadingBarFill.style.width = step.pct + '%';
   loadingStatus.textContent  = step.msg;
+}
+
+function showOverlay() {
+  loadingBarFill.style.width = '0%';
+  loadingBarFill.style.background = '';
+  loadingOverlay.classList.remove('hidden');
+  document.body.classList.add('is-loading');
 }
 
 function hideOverlay() {
@@ -73,11 +84,20 @@ function showVideo() {
   videoFeed.classList.remove('hidden');
 }
 
+function resetPreview() {
+  previewImg.classList.add('hidden');
+  videoFeed.classList.add('hidden');
+  previewPlaceholder.classList.remove('hidden');
+  resultsBody.innerHTML = '<p class="results-placeholder">Results will appear here after you load an image.</p>';
+  const existingTreatment = document.getElementById('treatmentPanel');
+  if (existingTreatment) existingTreatment.remove();
+}
+
 // ── Results rendering ─────────────────────────────────────────────────────────
 function renderResults(predictions) {
   resultsBody.innerHTML = '';
 
-  predictions.forEach(({ label, confidence }, index) => {
+  predictions.forEach(({ label, confidence }) => {
     const pct = Math.round(confidence * 100);
 
     const item = document.createElement('div');
@@ -109,7 +129,6 @@ function renderResults(predictions) {
 
 // ── Treatment panel rendering ─────────────────────────────────────────────────
 function renderTreatment(label, data, confidence) {
-  // Remove any existing treatment panel
   const existing = document.getElementById('treatmentPanel');
   if (existing) existing.remove();
 
@@ -126,7 +145,6 @@ function renderTreatment(label, data, confidence) {
   panel.id = 'treatmentPanel';
   panel.className = 'treatment-panel';
 
-  // Build symptoms list — skip for healthy
   const symptomsHTML = isHealthy
     ? ''
     : `
@@ -137,7 +155,6 @@ function renderTreatment(label, data, confidence) {
         </ul>
       </div>`;
 
-  // Build treatment steps — skip for healthy
   const treatmentHTML =
     isHealthy || !data.treatment.length
       ? ''
@@ -149,7 +166,6 @@ function renderTreatment(label, data, confidence) {
         </ol>
       </div>`;
 
-  // Prevention always shown
   const preventionHTML = `
     <div class="treatment-block">
       <div class="treatment-block-title">
@@ -210,13 +226,11 @@ function renderTreatment(label, data, confidence) {
     </div>
   `;
 
-  // Insert after results section
   const resultsSection = document.getElementById('resultsSection');
   resultsSection.insertAdjacentElement('afterend', panel);
 }
 
 // ── Persistent feasibility answers ───────────────────────────────────────────
-// Answers accumulate across sessions — once YES, always YES until cleared.
 const FQ_STORAGE_KEY = 'cropguard-fq-v1';
 
 function loadPersistedAnswers() {
@@ -249,12 +263,6 @@ function _applyFQAnswer(id, answer) {
   else                      el.classList.add('warn');
 }
 
-// Wrap Metrics calls to also persist answers
-function confirmAndPersist(metricFn, fqId, answer) {
-  metricFn();
-  persistAnswer(fqId, answer);
-}
-
 // ── Camera flow ───────────────────────────────────────────────────────────────
 async function startCamera() {
   try {
@@ -265,7 +273,6 @@ async function startCamera() {
     captureBtn.classList.remove('hidden');
   } catch (err) {
     showError(err.message);
-    // Show placeholder again if camera fails
     previewPlaceholder.classList.remove('hidden');
     videoFeed.classList.add('hidden');
   }
@@ -281,11 +288,8 @@ function stopCamera() {
 async function captureAndInfer() {
   const dataUrl = Camera.capture(videoFeed, captureCanvas);
   showImage(dataUrl);
-  // Camera worked — confirm it regardless of network state
   Metrics.confirmCameraOffline(true);
   persistAnswer('fqCamera', 'YES');
-  // Wait a tick for the image to render, then infer
-  // Wait for image element to fully decode before TF.js reads pixels
   await previewImg.decode().catch(() => {});
   await runInference(previewImg);
 }
@@ -299,7 +303,6 @@ async function handleFileSelect(e) {
   try {
     const dataUrl = await Upload.readFile(file);
     showImage(dataUrl);
-    // decode() resolves only when the image is fully decoded and ready to read
     previewImg.decode().then(() => runInference(previewImg)).catch(() => runInference(previewImg));
   } catch (err) {
     showError(err.message);
@@ -326,7 +329,6 @@ async function runInference(imgEl) {
     Metrics.recordInferenceSpeed(inferenceMs);
     Metrics.measureCacheSize();
 
-    // Persist performance verdict once we have enough data
     const perfVerdict = Metrics.getPerformanceVerdict?.();
     if (perfVerdict) persistAnswer('fqPerformance', perfVerdict);
 
@@ -364,49 +366,41 @@ if ('serviceWorker' in navigator) {
     .catch(err => console.warn('[SW] Registration failed:', err));
 
   navigator.serviceWorker.addEventListener('message', event => {
-    const { type, appFiles, cdnFiles, url } = event.data;
-    if (type === 'SW_ACTIVATED' || type === 'CACHE_STATUS') {
-      Metrics.measureCacheSize();
-    }
-    if (type === 'ASSET_CACHED') {
+    const { type } = event.data;
+    if (type === 'SW_ACTIVATED' || type === 'CACHE_STATUS' || type === 'ASSET_CACHED') {
       Metrics.measureCacheSize();
     }
   });
 }
 
-// ── Event listeners ───────────────────────────────────────────────────────────
-cameraBtn.addEventListener('click', startCamera);
-captureBtn.addEventListener('click', captureAndInfer);
-fileInput.addEventListener('change', handleFileSelect);
-
-// ── Init ──────────────────────────────────────────────────────────────────────
-document.body.classList.add('is-loading');
-
-// Restore any previously confirmed feasibility answers immediately
-loadPersistedAnswers();
-
-(async () => {
-  setStatus('', 'Loading model…');
+// ── Crop selection ─────────────────────────────────────────────────────────────
+// Nothing loads until the farmer picks a crop. Switching crops later just
+// calls loadModel again — Inference.loadModel() disposes the previous
+// model before loading the new one.
+async function selectCrop(crop) {
+  cropPicker.classList.add('hidden');
+  showOverlay();
+  setStatus('', `Loading ${crop} model…`);
   setLoadStep(0);
+  resetPreview();
+  cameraBtn.disabled = false;
 
   try {
-    // Step 1 — TF.js is already loaded via <script> tag, advance to weights step
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 200));
     setLoadStep(1);
 
-    // Step 2 — load the model (this is where the real time is spent)
     const t0 = performance.now();
-    await Inference.loadModel();
+    await Inference.loadModel(crop);
     const loadMs = performance.now() - t0;
 
     setLoadStep(2);
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 150));
     setLoadStep(3);
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 200));
 
-    // Done
     hideOverlay();
-    setStatus('ready', 'Model ready');
+    setStatus('ready', `${crop[0].toUpperCase()}${crop.slice(1)} model ready`);
+    changeCropBtn.classList.remove('hidden');
 
     Metrics.recordLoadTime(loadMs);
 
@@ -421,13 +415,39 @@ loadPersistedAnswers();
 
   } catch (err) {
     loadingBarFill.style.background = 'var(--red)';
-    loadingStatus.textContent = 'Failed to load model';
+    loadingStatus.textContent = `Failed to load ${crop} model`;
     setStatus('error', 'Model failed');
-    showError(`Could not load model: ${err.message}`);
-    // Still hide overlay after error so user can see the error in results
+    showError(`Could not load ${crop} model: ${err.message}`);
     setTimeout(() => {
       loadingOverlay.classList.add('hidden');
       document.body.classList.remove('is-loading');
-    }, 1500);
+      cropPicker.classList.remove('hidden'); // let them try a different crop
+    }, 1800);
   }
-})();
+}
+
+function showCropPicker() {
+  if (cameraActive) stopCamera();
+  cropPicker.classList.remove('hidden');
+  changeCropBtn.classList.add('hidden');
+}
+
+// ── Event listeners ───────────────────────────────────────────────────────────
+cameraBtn.addEventListener('click', startCamera);
+captureBtn.addEventListener('click', captureAndInfer);
+fileInput.addEventListener('change', handleFileSelect);
+changeCropBtn.addEventListener('click', showCropPicker);
+cropButtons.forEach(btn => {
+  btn.addEventListener('click', () => selectCrop(btn.dataset.crop));
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+// Camera/upload stay disabled until a crop model is actually loaded — belt
+// and suspenders in case the crop-picker overlay doesn't fully block the
+// controls behind it on some layout.
+cameraBtn.disabled = true;
+
+// Restore any previously confirmed feasibility answers immediately —
+// these persist across crops/sessions since they answer "does the pipeline
+// work at all", not "which crop is loaded right now".
+loadPersistedAnswers();

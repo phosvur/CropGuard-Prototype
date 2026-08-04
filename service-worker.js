@@ -1,10 +1,19 @@
 // service-worker.js
 // Phase 6 — deterministic caching, reliable offline support
 
-const CACHE_NAME     = 'cropguard-v3';
-const CDN_CACHE_NAME = 'cropguard-cdn-v3';
+const CACHE_NAME     = 'cropguard-v5';
+const CDN_CACHE_NAME = 'cropguard-cdn-v5';
 
 // ── Local app files ───────────────────────────────────────────────────────────
+// Models now live under models/<crop>/ so each crop is a self-contained
+// bundle (model.json + weight shards + labels.json + treatments.json).
+// Precaching both here means both are available offline as soon as the app
+// is first installed, at the cost of a bigger initial download (~20MB for
+// 2 crops instead of ~10MB for 1). If that download becomes a problem as
+// more crops are added, switch to caching a crop's bundle only after the
+// farmer selects it in the crop picker (fetch + cache on first selection,
+// same cache-first pattern already used below for CDN assets) instead of
+// precaching everything up front.
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -15,26 +24,39 @@ const PRECACHE_ASSETS = [
   './utils/inference.js',
   './utils/metrics.js',
   './manifest.json',
-  './models/model.json',
-  './models/group1-shard1of3.bin',
-  './models/group1-shard2of3.bin',
-  './models/group1-shard3of3.bin',
-  './models/labels.json',
+
+  './models/rice/model.json',
+  './models/rice/group1-shard1of3.bin',
+  './models/rice/group1-shard2of3.bin',
+  './models/rice/group1-shard3of3.bin',
+  './models/rice/labels.json',
+  './models/rice/treatments.json',
+
+  './models/cassava/model.json',
+  './models/cassava/group1-shard1of3.bin',
+  './models/cassava/group1-shard2of3.bin',
+  './models/cassava/group1-shard3of3.bin',
+  './models/cassava/labels.json',
+  './models/cassava/treatments.json',
 ];
 
 // ── CDN scripts (pinned versions) ─────────────────────────────────────────────
-// These are the two JS files loaded via <script> tags.
-// MobileNet's actual weight shards come from storage.googleapis.com at runtime
-// and are caught dynamically in the fetch handler below.
+// This must match the <script> tag(s) actually loaded in index.html, or the
+// precached file is useless — the app will request a different URL at
+// runtime and the service worker will just cache-miss and re-fetch it anyway.
+// NOTE: the app uses its own custom-trained graph model (see models/model.json),
+// not the pretrained @tensorflow-models/mobilenet classifier, so that script
+// is intentionally not loaded or cached.
 const CDN_SCRIPTS = [
-  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js',
-  'https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js',
+  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js',
 ];
 
-// Domains whose responses we always cache dynamically (model weight shards)
+// Domains whose responses we always cache dynamically.
+// Your model weights are served locally from ./models/ (already in
+// PRECACHE_ASSETS above), so storage.googleapis.com isn't needed unless
+// you later load a hosted/pretrained TF Hub model from there.
 const CACHEABLE_ORIGINS = [
-  'storage.googleapis.com',  // MobileNet weight shards
-  'cdn.jsdelivr.net',        // TF.js + MobileNet scripts
+  'cdn.jsdelivr.net',        // TF.js script
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

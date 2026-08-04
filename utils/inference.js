@@ -1,34 +1,58 @@
 // utils/inference.js
-// CropGuard — Rice disease classifier (MobileNetV2, 4 classes)
-// Graph model format exported via tensorflowjs_converter
+// CropGuard — per-crop disease classifier (MobileNetV2, graph model format)
+// Now supports multiple crops: each crop has its own model.json + weight
+// shards + labels.json + treatments.json under models/<crop>/.
 
 const Inference = (() => {
-  let model      = null;
-  let labels     = null;
-  let treatments = null;
-  let ready      = false;
-  let modelBytes = 0;
+  let model        = null;
+  let labels       = null;
+  let treatments   = null;
+  let ready        = false;
+  let modelBytes   = 0;
+  let currentCrop  = null;
 
-  const MODEL_URL      = './models/model.json';
-  const LABELS_URL     = './models/labels.json';
-  const TREATMENTS_URL = './models/treatments.json';
+  function urlsFor(crop) {
+    const base = `./models/${crop}`;
+    return {
+      model:      `${base}/model.json`,
+      labels:     `${base}/labels.json`,
+      treatments: `${base}/treatments.json`,
+    };
+  }
 
-  async function loadModel() {
+  /**
+   * Load a specific crop's model, labels, and treatment data.
+   * Safe to call again with a different crop — disposes the previously
+   * loaded model first so it doesn't linger in GPU/WASM memory.
+   * @param {string} crop - e.g. 'rice' or 'cassava' (must match a folder in models/)
+   */
+  async function loadModel(crop) {
     if (!window.tf) throw new Error('TensorFlow.js not loaded.');
+
+    ready = false;
+    const urls = urlsFor(crop);
 
     // Load labels and treatments in parallel — both are small files
     const [labelsRes, treatmentsRes] = await Promise.all([
-      fetch(LABELS_URL),
-      fetch(TREATMENTS_URL),
+      fetch(urls.labels),
+      fetch(urls.treatments),
     ]);
+    if (!labelsRes.ok)     throw new Error(`Could not load labels for "${crop}" (${labelsRes.status})`);
+    if (!treatmentsRes.ok) throw new Error(`Could not load treatments for "${crop}" (${treatmentsRes.status})`);
+
     labels     = await labelsRes.json();
     treatments = await treatmentsRes.json();
-    console.log('[Inference] Labels loaded:', labels);
-    console.log('[Inference] Treatments loaded for:', Object.keys(treatments));
+    console.log(`[Inference] Labels loaded for ${crop}:`, labels);
+    console.log(`[Inference] Treatments loaded for ${crop}:`, Object.keys(treatments));
 
-    // Load graph model from local models/ folder
-    model = await tf.loadGraphModel(MODEL_URL);
-    console.log('[Inference] Model loaded');
+    // Free the previous crop's model from memory before loading the new one
+    if (model) {
+      model.dispose();
+      model = null;
+    }
+
+    model = await tf.loadGraphModel(urls.model);
+    console.log(`[Inference] Model loaded for ${crop}`);
 
     // Warmup — prevents slow first inference
     const warmup = tf.zeros([1, 224, 224, 3]);
@@ -39,7 +63,7 @@ const Inference = (() => {
     console.log('[Inference] Warmup complete');
 
     // Estimate model size from weights manifest
-    const manifestRes = await fetch(MODEL_URL);
+    const manifestRes = await fetch(urls.model);
     const manifest    = await manifestRes.json();
     modelBytes = (manifest.weightsManifest || [])
       .flatMap(g => g.weights || [])
@@ -50,6 +74,7 @@ const Inference = (() => {
         return sum + elems * bytes;
       }, 0);
 
+    currentCrop = crop;
     ready = true;
   }
 
@@ -87,6 +112,7 @@ const Inference = (() => {
 
   function isReady()           { return ready; }
   function getModelSizeBytes() { return modelBytes; }
+  function getCurrentCrop()    { return currentCrop; }
 
-  return { loadModel, predict, isReady, getModelSizeBytes };
+  return { loadModel, predict, isReady, getModelSizeBytes, getCurrentCrop };
 })();
